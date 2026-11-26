@@ -41,7 +41,7 @@ class itemset:
                     if a.conf >= min_conf:
                         self.asso_rule.append(a)
 
-horz_data = pd.read_csv('horz_data.csv')
+horz_data = pd.read_excel('horz_data.xlsx')
 freqs = []
 
 def vertical_data_transform(horz_data,min_supp):
