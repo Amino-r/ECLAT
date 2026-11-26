@@ -41,7 +41,6 @@ class itemset:
                     if a.conf >= min_conf:
                         self.asso_rule.append(a)
 
-horz_data = pd.read_excel('horz_data.xlsx')
 freqs = []
 
 def vertical_data_transform(horz_data,min_supp):
@@ -111,7 +110,8 @@ def ECLAT(horz_data, min_supp , min_conf ):
         for z , y in j.items():
             y.get_association_rules(min_conf)
 
-
+data_name = input("Enter data path: ")
+horz_data = pd.read_excel(data_name)
 min_supp = int(input("Enter minimum support: "))
 min_conf = float(input("Enter minimum confidence: "))
 ECLAT(horz_data,min_supp,min_conf)
@@ -122,7 +122,8 @@ while True:
         print("3. View strong association rules for an itemset")
         print("4. Check if an association rule is strong (confidence , lift , dependency)")
         print("5. Change minimum support or confidence")
-        print("6. Exit")
+        print("6. View all strong association rules")
+        print("7. Exit")
         choice = input("Enter choice: ").strip()
 
         match choice:
@@ -195,4 +196,18 @@ while True:
                 print("\n ####DONE####")
 
             case "6":
+                for i in range(1 , len(freqs)-1):
+                    for j , z in freqs[i].items():
+                        for rule in z.asso_rule:
+                            print(rule.left, "---->", rule.right)
+                            print("confidence = ", rule.conf)
+                            print("lift =  ", rule.lift)
+                            if rule.lift > 1:
+                                print("dependent and positive correlated")
+                            if rule.lift < 1:
+                                print("dependent and negative correlated")
+                            if rule.lift == 1:
+                                print("Independent")
+
+            case "7":
                 break
