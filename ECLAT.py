@@ -43,20 +43,25 @@ class itemset:
 
 freqs = []
 
-def vertical_data_transform(horz_data,min_supp):
+def vertical_data_transform(horz_data, min_supp):
     vertical_data = {}
     for index, row in horz_data.iterrows():
-        for items in row["items"]:
-            if items == ",":
+        items_list = row["items"]
+
+        if isinstance(items_list, str):
+            items_list = items_list.split(",")
+
+        for item in items_list:
+            item = item.strip().upper()
+            if item == "":
                 continue
-            items = items.upper()
-            key = (items,)
+            key = (item,)
 
             if key not in vertical_data:
                 vertical_data[key] = itemset(key)
 
             vertical_data[key].trans_id.add(row.TiD)
-    prune_vertical_data(vertical_data,min_supp)
+    prune_vertical_data(vertical_data, min_supp)
     freqs.append(vertical_data)
     return vertical_data
 
