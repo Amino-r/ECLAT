@@ -1,24 +1,20 @@
+import pandas as pd
+
 class a_rule:
-    def __init__(self , right , left):
-        if isinstance(right, set):
-           self.right = right
-        else:
-            self.right = {}
-        if isinstance(left, set):
-            self.left = left
-        else:
-            self.left = {left}
-        intersect = self.left.union(self.right)
-        self.conf = len(freqs[len(self.right) -1][tuple(sorted(self.right))].trans_id) / len(freqs[len(intersect) -1][tuple(sorted(intersect))].trans_id)
-        self.lift =  len(freqs[len(intersect) -1][tuple(sorted(intersect))].trans_id) / ((len(freqs[len(self.left) -1][tuple(sorted(self.left))].trans_id)) * len(freqs[len(self.right) -1][tuple(sorted(self.right))].trans_id))
+    def __init__(self, right, left):
+        self.right = set(right)
+        self.left = set(left)
+        intersect = self.left | self.right
+        left_supp = len(freqs[len(self.left)-1][tuple(sorted(self.left))].trans_id)
+        right_supp = len(freqs[len(self.right)-1][tuple(sorted(self.right))].trans_id)
+        intersection_supp = len(freqs[len(intersect)-1][tuple(sorted(intersect))].trans_id)
+        self.conf = intersection_supp / left_supp
+        self.lift = self.conf / right_supp
 
 
 class itemset:
     def __init__(self, item):
-        if isinstance(item, (list, tuple, set)):
-            self.item_tid = list(item)
-        else:
-            self.item_tid = [item]
+        self.item_tid = list(item)
         self.trans_id = set()
         self.asso_rule = []
 
@@ -56,23 +52,14 @@ class itemset:
                     if b.conf >= min_conf:
                         self.asso_rule.append(b)
 
-
-
-
-
-import pandas as pd
-
 horz_data = pd.read_csv('horz_data.csv')
-horz_data.info()
-print(horz_data.head())
 
 freqs = []
 
 LVL = 1
-min_supp = 2
 
 
-def vertical_data_transform(horz_data):
+def vertical_data_transform(horz_data,min_supp):
     vertical_data = {}
     for index, row in horz_data.iterrows():
         for items in row["items"]:
@@ -81,50 +68,28 @@ def vertical_data_transform(horz_data):
             key = (items,)
 
             if key not in vertical_data:
-                x = itemset(key)
-                x.add_trans_id(row.TiD)
-                vertical_data[key] = x
-            else:
-                vertical_data[key].add_trans_id(row.TiD)
+                vertical_data[key] = itemset(key)
 
-    for trans_id in horz_data["TiD"]:
-        for item_row in horz_data["items"]:
-            for n in item_row:
-                if n == ",":
-                    continue
-                if n in vertical_data:
-                    if min_supp > len(vertical_data[n].trans_id):
-                        del vertical_data[n]
-                        vertical_data.pop(n, None)
-                # if n in vertical_data:
-                #     print(vertical_data[n].trans_id, vertical_data[n].item_tid)
+            vertical_data[key].trans_id.add(row.TiD)
+    prune_vertical_data(vertical_data,min_supp)
+    freqs.append(vertical_data)
     return vertical_data
 
+def prune_vertical_data(vertical_data,min_supp):
+    to_be_removed = []
+    for x , y in vertical_data.items() :
+        if len(y.trans_id) < min_supp:
+            to_be_removed.append(x)
+    for x in to_be_removed:
+        del vertical_data[x]
 
-def ECLAT(horz_data):
+
+
+def ECLAT(horz_data, min_supp , min_conf ):
     global LVL
-    min_conf = 0.6
-    loop = True
-    vertical_data = vertical_data_transform(horz_data)
-    freqs.append(vertical_data)
-    map_level = {}
-    for item1, t1 in vertical_data.items():
-        for item2, t2 in vertical_data.items():
-            if item1 == item2:
-                continue
-            # print(item1 ,t1.trans_id, item2 , t2.trans_id)
-            temp = t1.trans_id & t2.trans_id
-            # print(temp)
-            if len(temp) >= min_supp:
-                hnai = tuple(sorted(item1 + item2))
-                # print(hnai)
-                if hnai not in map_level:
-                    map_level[hnai] = itemset(hnai)
-                    map_level[hnai].add_trans_id(temp)
-    freqs.append(map_level)
-    LVL += 1
-    while loop:
-        print("loop", LVL, len(freqs))
+    vertical_data = vertical_data_transform(horz_data,min_supp)
+    while True:
+        # print("loop", LVL, len(freqs))
         map_level = {}
         k = LVL - 1
         for items1, tr1 in freqs[k].items():
@@ -139,14 +104,16 @@ def ECLAT(horz_data):
                     continue
                 temp = tr1.trans_id & tr2.trans_id
                 # print(temp)
-                if len(temp) >= min_supp:
-                    newitemset = tuple(set(items1) | set(items2))
-                    newitemset = tuple(sorted(newitemset))
-                    if newitemset not in map_level:
-                        map_level[newitemset] = itemset(newitemset)
-                        map_level[newitemset].add_trans_id(temp)
+                temp1 = set(items1)
+                temp2 = set(items2)
+                new_itemset = sorted(temp1 | temp2)
+                new_itemset = tuple(new_itemset)
+                if new_itemset not in map_level:
+                    map_level[new_itemset] = itemset(new_itemset)
+                map_level[new_itemset].trans_id.update(temp)
         if not map_level:
             break
+        prune_vertical_data(map_level,min_supp)
         LVL += 1
         freqs.append(map_level)
     for j in freqs:
@@ -155,13 +122,15 @@ def ECLAT(horz_data):
         for z , y in j.items():
             y.get_association_rules(min_conf)
 
-ECLAT(horz_data)
+ECLAT(horz_data,2,0.6)
 for x in freqs:
     for ana, inta in x.items():
         print(ana)
         print(inta.trans_id)
-        for y in inta.asso_rule:
-            print(y.left , y.right , y.conf)
+    for z in inta.asso_rule:
+        print(z.right , "---->", z.left)
+        print("confidence : ", z.conf)
+        print("lift : ", z.lift)
 
 
 
