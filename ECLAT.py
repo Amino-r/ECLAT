@@ -1,15 +1,15 @@
 import pandas as pd
 
 class a_rule:
-    def __init__(self, right, left):
-        self.right = set(right)
+    def __init__(self, left, right):
         self.left = set(left)
+        self.right = set(right)
         intersect = self.left | self.right
         left_supp = len(freqs[len(self.left)-1][tuple(sorted(self.left))].trans_id)
         right_supp = len(freqs[len(self.right)-1][tuple(sorted(self.right))].trans_id)
         intersection_supp = len(freqs[len(intersect)-1][tuple(sorted(intersect))].trans_id)
         self.conf = intersection_supp / left_supp
-        self.lift = self.conf / right_supp
+        self.lift = self.conf / (right_supp/len(horz_data))
 
 
 class itemset:
@@ -31,20 +31,15 @@ class itemset:
 
     def get_association_rules(self, min_conf):
         n = len(self.item_tid)
-        for size in range(1, n):
-            for x in self.item_tid:
-                subsets = self.get_subsets(x, size)
+        for size in range(1,n):
+            for item in self.item_tid:
+                subsets = self.get_subsets(item, size)
                 for subset in subsets:
                     left = set(subset)
                     right = set(self.item_tid) - left
-                    if not right:
-                        continue
                     a = a_rule(left, right)
-                    b = a_rule(right, left)
                     if a.conf >= min_conf:
                         self.asso_rule.append(a)
-                    if b.conf >= min_conf:
-                        self.asso_rule.append(b)
 
 horz_data = pd.read_csv('horz_data.csv')
 
@@ -108,6 +103,8 @@ def ECLAT(horz_data, min_supp , min_conf ):
         if not map_level:
             break
         prune_vertical_data(map_level,min_supp)
+        if not map_level:
+            break
         LVL += 1
         freqs.append(map_level)
     for j in freqs:
@@ -121,10 +118,10 @@ for x in freqs:
     for ana, inta in x.items():
         print(ana)
         print(inta.trans_id)
-    for z in inta.asso_rule:
-        print(z.right , "---->", z.left)
-        print("confidence : ", z.conf)
-        print("lift : ", z.lift)
+        for z in inta.asso_rule:
+            print(z.left, "---->", z.right)
+            print("confidence : ", z.conf)
+            print("lift : ", z.lift)
 
 
 
