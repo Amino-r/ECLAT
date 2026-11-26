@@ -12,7 +12,7 @@ class a_rule:
         self.lift = self.conf / (right_supp/len(horz_data))
 
 
-class itemset:
+class c_itemset:
     def __init__(self, item):
         self.item_tid = list(item)
         self.trans_id = set()
@@ -58,7 +58,8 @@ def vertical_data_transform(horz_data, min_supp):
             key = (item,)
 
             if key not in vertical_data:
-                vertical_data[key] = itemset(key)
+                temp = set(key)
+                vertical_data[key] = c_itemset(temp)
 
             vertical_data[key].trans_id.add(row.TiD)
     prune_vertical_data(vertical_data, min_supp)
@@ -100,7 +101,7 @@ def ECLAT(horz_data, min_supp , min_conf ):
                 new_itemset = sorted(temp1 | temp2)
                 new_itemset = tuple(new_itemset)
                 if new_itemset not in map_level:
-                    map_level[new_itemset] = itemset(new_itemset)
+                    map_level[new_itemset] = c_itemset(new_itemset)
                 map_level[new_itemset].trans_id.update(temp)
         if not map_level:
             break
