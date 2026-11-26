@@ -148,7 +148,7 @@ while True:
                     print("Itemset not frequent")
                 else:
                     print("support = " ,len(freqs[len(itemset)-1][itemset].trans_id))
-                    print("Confidence = ", freqs[len(itemset)-1][itemset].trans_id)
+                    print("Transactions = ", freqs[len(itemset)-1][itemset].trans_id)
 
             case "3":
                 itemset = input("Enter itemset: ")
