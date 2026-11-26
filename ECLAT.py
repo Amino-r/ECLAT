@@ -42,11 +42,7 @@ class itemset:
                         self.asso_rule.append(a)
 
 horz_data = pd.read_csv('horz_data.csv')
-
 freqs = []
-
-LVL = 1
-
 
 def vertical_data_transform(horz_data,min_supp):
     vertical_data = {}
@@ -54,6 +50,7 @@ def vertical_data_transform(horz_data,min_supp):
         for items in row["items"]:
             if items == ",":
                 continue
+            items = items.upper()
             key = (items,)
 
             if key not in vertical_data:
@@ -75,7 +72,8 @@ def prune_vertical_data(vertical_data,min_supp):
 
 
 def ECLAT(horz_data, min_supp , min_conf ):
-    global LVL
+    freqs.clear()
+    LVL = 1
     vertical_data = vertical_data_transform(horz_data,min_supp)
     while True:
         # print("loop", LVL, len(freqs))
@@ -113,15 +111,88 @@ def ECLAT(horz_data, min_supp , min_conf ):
         for z , y in j.items():
             y.get_association_rules(min_conf)
 
-ECLAT(horz_data,2,0.6)
-for x in freqs:
-    for ana, inta in x.items():
-        print(ana)
-        print(inta.trans_id)
-        for z in inta.asso_rule:
-            print(z.left, "---->", z.right)
-            print("confidence : ", z.conf)
-            print("lift : ", z.lift)
 
+min_supp = int(input("Enter minimum support: "))
+min_conf = float(input("Enter minimum confidence: "))
+ECLAT(horz_data,min_supp,min_conf)
+while True:
+        print("\n---------- Menu ----------")
+        print("1. View all tables")
+        print("2. Check itemset frequency (support & transactions)")
+        print("3. View strong association rules for an itemset")
+        print("4. Check if an association rule is strong (confidence , lift , dependency)")
+        print("5. Change minimum support or confidence")
+        print("6. Exit")
+        choice = input("Enter choice: ").strip()
 
+        match choice:
+            case "1":
+                level = 1
+                for table in freqs:
+                    print("level = " , level)
+                    print("----------------------------")
+                    for itemset , objs in table.items():
+                        print("|",itemset , "|" , objs.trans_id, "|")
+                        print("----------------------------")
+                    print("\n")
+                    level += 1
 
+            case "2":
+                itemset = input("Enter itemset: ")
+                itemset = itemset.upper()
+                itemset = set(itemset)
+                itemset = sorted(itemset)
+                print("Itemset = ", itemset)
+                itemset = tuple(itemset)
+                if itemset not in freqs[len(itemset)-1]:
+                    print("Itemset not frequent")
+                else:
+                    print("support = " ,len(freqs[len(itemset)-1][itemset].trans_id))
+                    print("Confidence = ", freqs[len(itemset)-1][itemset].trans_id)
+
+            case "3":
+                itemset = input("Enter itemset: ")
+                itemset = itemset.upper()
+                itemset = set(itemset)
+                itemset = sorted(itemset)
+                print("Itemset = ", itemset)
+                itemset = tuple(itemset)
+                if itemset not in freqs[len(itemset) - 1]:
+                   print("Itemset not frequent")
+                else:
+                   for rule in freqs[len(itemset)-1][itemset].asso_rule:
+                       print(rule.left, "---->", rule.right)
+                       print("confidence = ", rule.conf)
+                       print("lift = ", rule.lift)
+
+            case "4":
+                left = input("Enter left side: ")
+                right = input("Enter right side: ")
+                left = set(left.upper())
+                right = set(right.upper())
+                intersect = left | right
+                intersect = sorted(intersect)
+                intersect = tuple(intersect)
+                if intersect not in freqs[len(intersect) - 1]:
+                   print("doesnt exist")
+                else:
+                    for rule in freqs[len(intersect)-1][intersect].asso_rule:
+                        if rule.left == left and rule.right == right:
+                            print(left , "--->" , right)
+                            print("confidence = ", rule.conf)
+                            print("lift =  ", rule.lift)
+                            if rule.lift > 1:
+                                print("dependent and positive correlated")
+                            if rule.lift < 1:
+                                print("dependent and negative correlated")
+                            if rule.lift == 1:
+                                print("Independent")
+
+            case "5":
+                new_supp = int(input("Enter new support: "))
+                new_conf = float(input("Enter new confidence: "))
+                ECLAT(horz_data,new_supp,new_conf)
+                print("\n ####DONE####")
+
+            case "6":
+                break
