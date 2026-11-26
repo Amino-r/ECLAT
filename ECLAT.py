@@ -18,12 +18,6 @@ class itemset:
         self.trans_id = set()
         self.asso_rule = []
 
-    def add_trans_id(self, trans_id):
-        if isinstance(trans_id, set):
-            self.trans_id.update(trans_id)
-        else:
-            self.trans_id.add(trans_id)
-
     def get_subsets(self, item, size):
         subsets = []
         start = self.item_tid.index(item) + 1
